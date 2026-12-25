@@ -2,7 +2,9 @@
 
 Приложение за Android, което проверява .onion адреси и търси скрити адреси, линкове и текст в картинки.
 
-**Състояние:** в разработка. Проверката на адрес и търсенето в картинка работят.
+## Свали приложението
+
+Готовият файл е в [Releases](https://github.com/smouky577/onion-finder/releases). Свали `OnionFinder-v<версия>.apk` и го отвори на телефона. Android ще поиска разрешение за инсталиране извън магазина. Трябва Android 8.0 или по-нов.
 
 ## Какво прави
 
@@ -37,7 +39,9 @@ GPL-3.0, виж [LICENSE](LICENSE).
 
 An Android app that checks .onion addresses and searches images for hidden addresses, links and text.
 
-**Status:** in development. The address check and the image search work.
+## Download the app
+
+The ready file is in [Releases](https://github.com/smouky577/onion-finder/releases). Download `OnionFinder-v<version>.apk` and open it on the phone. Android will ask for permission to install from outside the store. Android 8.0 or newer is needed.
 
 ## What it does
 
