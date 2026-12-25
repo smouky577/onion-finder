@@ -13,6 +13,9 @@ enum class Trust {
     /** A field with ordinary camera or program data: shown, but never above "possible". */
     TECHNICAL_FIELD,
 
+    /** Hidden in a page: always shown, but menus and buttons are hidden too, so only a clear text is "probable". */
+    HIDDEN,
+
     /** Cut out of binary data: shown when it looks like text. */
     RAW,
 
@@ -35,6 +38,7 @@ enum class Trust {
 /** Looks for addresses, links and text, and decodes up to [MAX_DEPTH] levels. The first place where something is found is kept. */
 class TextSearch(private val tick: () -> Unit) {
     private val found = LinkedHashMap<String, Finding>()
+    private val counts = HashMap<Certainty, Int>()
     private val visited = HashSet<String>()
     var limited = false
         private set
@@ -42,37 +46,50 @@ class TextSearch(private val tick: () -> Unit) {
     val findings: List<Finding> get() = found.values.toList()
 
     fun add(key: String, finding: Finding) {
-        if (found.size >= MAX_FINDINGS && finding.certainty != Certainty.SURE) { limited = true; return }
         val old = found[key]
-        if (old == null || finding.certainty < old.certainty) found[key] = finding
+        if (old != null && finding.certainty >= old.certainty) return
+        // Each kind has its own limit, so that many "possible" ones cannot push out a better one.
+        val count = counts[finding.certainty] ?: 0
+        if (count >= MAX_FINDINGS && finding.certainty != Certainty.SURE) {
+            // Only the first "possible" ones are shown anyway.
+            if (finding.certainty == Certainty.PROBABLE) limited = true
+            return
+        }
+        counts[finding.certainty] = count + 1
+        found[key] = finding
     }
 
-    fun search(text: String, place: Place, trust: Trust) {
-        explore(text, place, emptyList(), trust)
+    /**
+     * [steps] is how [text] was already decoded.
+     * Without [transforms] the whole [text] is not turned with Caesar and backwards; what is decoded from it still is.
+     */
+    fun search(text: String, place: Place, trust: Trust, steps: List<Step> = emptyList(), transforms: Boolean = true) {
+        explore(text, place, steps, trust, transforms)
     }
 
     /** Returns true when something better than "possible" was found in [text] or inside it. */
-    private fun explore(text: String, place: Place, steps: List<Step>, trust: Trust): Boolean {
+    private fun explore(text: String, place: Place, steps: List<Step>, trust: Trust, transforms: Boolean = true): Boolean {
         tick()
         if (text.isEmpty() || !visited.add(text)) return false
         var strong = addressesAndLinks(text, place, steps, trust == Trust.CODE)
 
         if (steps.size < MAX_DEPTH) {
             strong = decodeBytes(text, place, steps) or strong
-            if (text.length > MAX_TRANSFORMED) limited = true
+            if (!transforms) Unit
+            else if (text.length > MAX_TRANSFORMED) limited = true
             else {
                 strong = transform(text, place, steps) or strong
             }
         }
 
         val shown = text.trim()
-        if (shown.length < (if (trust == Trust.FIELD || trust == Trust.TECHNICAL_FIELD || trust == Trust.CODE) 1 else TextBytes.MIN_LENGTH)) return strong
+        if (shown.length < (if (trust == Trust.FIELD || trust == Trust.TECHNICAL_FIELD || trust == Trust.HIDDEN || trust == Trust.CODE) 1 else TextBytes.MIN_LENGTH)) return strong
         if (trust == Trust.CODE) {
             if (!isOnlyLink(shown)) addText(shown, Certainty.SURE, place, steps)
             return true
         }
         val meaningful = trust != Trust.NONE && trust != Trust.TECHNICAL_FIELD && !isProgramText(shown) &&
-            Language.isMeaningful(shown, if (trust == Trust.RAW || trust == Trust.PICTURE || trust == Trust.START) Language.STRICT else Language.NORMAL)
+            Language.isMeaningful(shown, if (trust == Trust.RAW || trust == Trust.PICTURE || trust == Trust.START || trust == Trust.HIDDEN) Language.STRICT else Language.NORMAL)
         if (meaningful && !isOnlyLink(shown)) {
             addText(shown, Certainty.PROBABLE, place, steps)
             return true

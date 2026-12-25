@@ -24,10 +24,21 @@ fun describe(place: Place, bulgarian: Boolean): String {
         PlaceKind.FILE -> if (bulgarian) "вътре във файла" else "inside the file"
         PlaceKind.CODE -> if (bulgarian) "код в картинката, ${place.detail}" else "code in the image, ${place.detail}"
         PlaceKind.PIXELS -> place.pixels?.let { describe(it, bulgarian) }.orEmpty()
+        PlaceKind.TEXT -> if (bulgarian) "в текста" else "in the text"
+        PlaceKind.HIDDEN_TEXT -> if (bulgarian) "скрит текст в страницата" else "hidden text in the page"
+        PlaceKind.COMMENT -> if (bulgarian) "HTML коментар" else "HTML comment"
+        PlaceKind.ATTRIBUTE -> if (bulgarian) "атрибут ${place.detail}" else "attribute ${place.detail}"
+        PlaceKind.SCRIPT -> if (bulgarian) "скрипт (JavaScript)" else "script (JavaScript)"
+        PlaceKind.STYLE -> if (bulgarian) "стил (CSS)" else "style (CSS)"
+        PlaceKind.DATA_URL -> if (bulgarian) "data: адрес ${place.detail}" else "data: address ${place.detail}"
+        PlaceKind.SOURCE -> if (bulgarian) "изходен код на страницата" else "source code of the page"
+        PlaceKind.WHITESPACE_ALL -> if (bulgarian) "интервалите и табовете в целия файл" else "spaces and tabs in the whole file"
+        PlaceKind.WHITESPACE_ENDS -> if (bulgarian) "интервалите и табовете в края на редовете" else "spaces and tabs at the ends of the lines"
     }
     val offset = if (place.offset < 0) "" else if (bulgarian) ", байт ${place.offset}" else ", byte ${place.offset}"
     val encoding = place.encoding?.takeIf { it != TextEncoding.UTF8 }?.let { ", ${it.title}" }.orEmpty()
-    return where + offset + encoding
+    val file = place.file.takeIf { it.isNotEmpty() }?.let { "$it: " }.orEmpty()
+    return file + where + offset + encoding
 }
 
 private fun describe(order: PixelOrder, bulgarian: Boolean): String {
@@ -82,17 +93,6 @@ fun describe(error: ImageError, bulgarian: Boolean) = when (error) {
     ImageError.NO_MEMORY -> if (bulgarian) "Паметта на телефона не стигна за този файл." else "The phone does not have enough memory for this file."
 }
 
-/** Never says that the image is clean. */
-fun summary(report: ScanReport, bulgarian: Boolean): String? = when {
-    report.findings.isEmpty() ->
-        if (bulgarian) "Не намерих нищо с тези проверки. Може да има нещо, скрито с парола или по друг начин."
-        else "I found nothing with these checks. There may be something hidden with a password or in another way."
-    report.findings.all { it.certainty == Certainty.POSSIBLE } ->
-        if (bulgarian) "Не намерих нищо сигурно или вероятно. Може да има нещо, скрито с парола или по друг начин."
-        else "I found nothing sure or probable. There may be something hidden with a password or in another way."
-    else -> null
-}
-
 fun warnings(report: ScanReport, bulgarian: Boolean): List<String> = buildList {
     val type = report.type
     if (type == null) add(if (bulgarian) "Непознат вид файл. Търсих само текст." else "Unknown kind of file. I only searched for text.")
@@ -100,7 +100,7 @@ fun warnings(report: ScanReport, bulgarian: Boolean): List<String> = buildList {
     report.wrongExtension?.let {
         add(if (bulgarian) "Името завършва на .$it, но файлът е ${type?.title}." else "The name ends in .$it, but the file is ${type?.title}.")
     }
-    if (report.limited) add(if (bulgarian) "Има твърде много текст, затова част от него не е проверена докрай." else "There is too much text, so part of it was not checked completely.")
+    if (report.limited) add(tooMuch(bulgarian))
 }
 
 /** What was not searched, so that "nothing found" is not misunderstood. */

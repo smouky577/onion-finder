@@ -166,6 +166,20 @@ object Decoders {
         return result
     }
 
+    /**
+     * All spaces and tabs of a file as bits: together, or only the ones at the ends of the lines.
+     * Ordinary spaces may stand before the hidden ones, so every start inside the first byte is tried.
+     */
+    fun whitespaceBits(text: String, onlyEnds: Boolean, found: (Step, ByteArray) -> Unit) {
+        val bits = StringBuilder()
+        if (onlyEnds) for (line in text.lineSequence()) bits.append(line, line.trimEnd(' ', '\t').length, line.length)
+        else for (c in text) if (c == ' ' || c == '\t') bits.append(c)
+        if (bits.length < 48 || '\t' !in bits || ' ' !in bits) return
+        for (skip in 0..7) for (spaceIsOne in listOf(true, false)) {
+            found(Step.Whitespace(spaceIsOne), packBits(bits.subSequence(skip, bits.length)) { (bits[skip + it] == ' ') == spaceIsOne })
+        }
+    }
+
     private inline fun packBits(bits: CharSequence, isOne: (Int) -> Boolean): ByteArray {
         val out = ByteArray(bits.length / 8)
         for (i in 0 until out.size * 8) if (isOne(i)) out[i / 8] = (out[i / 8].toInt() or (0x80 shr (i % 8))).toByte()

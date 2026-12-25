@@ -5,10 +5,18 @@ import com.drbaysinger.onionfinder.onion.OnionCheck
 
 enum class Certainty { SURE, PROBABLE, POSSIBLE }
 
-enum class PlaceKind { METADATA, REGION, TRAILING, FILE, PIXELS, CODE }
+enum class PlaceKind {
+    METADATA, REGION, TRAILING, FILE, PIXELS, CODE,
 
-/** [detail] is the name of the field, segment or code. [offset] is the byte in the file or in the hidden bits, or -1. */
-data class Place(val kind: PlaceKind, val detail: String = "", val offset: Int = -1, val encoding: TextEncoding? = null, val pixels: PixelOrder? = null)
+    // In a page or a text file.
+    TEXT, HIDDEN_TEXT, COMMENT, ATTRIBUTE, SCRIPT, STYLE, DATA_URL, SOURCE, WHITESPACE_ALL, WHITESPACE_ENDS,
+}
+
+/**
+ * [detail] is the name of the field, segment or code. [offset] is the byte in the file or in the hidden bits, or -1.
+ * [file] is the image or the other file of the page where it is, or empty for the page itself.
+ */
+data class Place(val kind: PlaceKind, val detail: String = "", val offset: Int = -1, val encoding: TextEncoding? = null, val pixels: PixelOrder? = null, val file: String = "")
 
 class FoundBytes(val source: ByteArray, val start: Int, val end: Int, val type: FileType?) {
     val size get() = end - start
@@ -23,7 +31,21 @@ class Finding(
     val onion: OnionCheck? = null,
     val isLink: Boolean = false,
     val bytes: FoundBytes? = null,
-)
+) {
+    fun inFile(file: String) = Finding(certainty, value, place.copy(file = file), steps, onion, isLink, bytes)
+
+    /** Right addresses first, then the other addresses, links, texts and files. */
+    companion object {
+        val order: Comparator<Finding> = compareBy({ it.certainty }, {
+            when {
+                it.onion != null -> 0
+                it.isLink -> 1
+                it.bytes == null -> 2
+                else -> 3
+            }
+        })
+    }
+}
 
 enum class PixelCheck {
     DONE,

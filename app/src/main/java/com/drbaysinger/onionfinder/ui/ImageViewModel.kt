@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.drbaysinger.onionfinder.page.Page
+import com.drbaysinger.onionfinder.page.PageReport
 import com.drbaysinger.onionfinder.scan.AndroidPictures
 import com.drbaysinger.onionfinder.scan.FileScanner
 import com.drbaysinger.onionfinder.scan.FoundBytes
@@ -30,6 +32,7 @@ sealed interface ImageState {
     data object Idle : ImageState
     data class Running(val name: String, val percent: Int) : ImageState
     class Done(val name: String, val data: ByteArray, val report: ScanReport) : ImageState
+    class PageDone(val name: String, val size: Int, val report: PageReport) : ImageState
     data class Failed(val error: ImageError) : ImageState
 }
 
@@ -61,14 +64,17 @@ class ImageViewModel(application: Application) : AndroidViewModel(application) {
                         data.isEmpty() -> ImageState.Failed(ImageError.EMPTY)
                         else -> {
                             var shown = -1
-                            val report = FileScanner.scan(data, name, AndroidPictures) { percent ->
+                            val progress = { percent: Int ->
                                 coroutineContext.ensureActive()
                                 if (percent != shown) {
                                     shown = percent
                                     launch(Dispatchers.Main) { if (state is ImageState.Running) state = ImageState.Running(name, percent) }
                                 }
                             }
-                            ImageState.Done(name, data, report)
+                            // A page or a text, for example saved from Tor Browser.
+                            val page = Page.open(data)
+                            if (page != null) ImageState.PageDone(name, data.size, page.scan(emptyList(), AndroidPictures, progress))
+                            else ImageState.Done(name, data, FileScanner.scan(data, name, AndroidPictures, progress))
                         }
                     }
                 } catch (e: CancellationException) {
@@ -104,21 +110,6 @@ class ImageViewModel(application: Application) : AndroidViewModel(application) {
     fun closeEye() {
         eyeJob?.cancel()
         eye = null
-    }
-
-    fun save(found: FoundBytes, uri: Uri, onResult: (Boolean) -> Unit) {
-        viewModelScope.launch {
-            val saved = withContext(Dispatchers.IO) {
-                try {
-                    val out = getApplication<Application>().contentResolver.openOutputStream(uri) ?: throw IOException()
-                    out.use { it.write(found.source, found.start, found.size) }
-                    true
-                } catch (_: Exception) {
-                    false
-                }
-            }
-            onResult(saved)
-        }
     }
 
     private fun nameOf(uri: Uri): String =

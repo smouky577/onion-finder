@@ -19,7 +19,7 @@ android {
         applicationId = "com.drbaysinger.onionfinder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
+        versionCode = 10
         versionName = "1.0"
     }
 
@@ -56,6 +56,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.exifinterface:exifinterface:1.4.1")
     implementation("com.google.zxing:core:3.5.3")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("org.jsoup:jsoup:1.24.1")
     testImplementation("junit:junit:4.13.2")
 }
 

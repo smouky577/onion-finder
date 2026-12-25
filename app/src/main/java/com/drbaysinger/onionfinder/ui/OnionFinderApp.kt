@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 private val colors = darkColorScheme(
     primary = HeaderColors.accent,
@@ -36,6 +37,7 @@ private val colors = darkColorScheme(
 @Composable
 fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val links: LinkViewModel = viewModel()
     var address by rememberSaveable { mutableStateOf("") }
     var about by rememberSaveable { mutableStateOf(false) }
 
@@ -43,7 +45,7 @@ fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
         Column(Modifier.fillMaxSize().background(HeaderColors.background).safeDrawingPadding()) {
             TopBar("Onion Finder", bulgarian, onToggleLanguage) { about = true }
             PrimaryTabRow(selectedTabIndex = tab) {
-                val titles = if (bulgarian) listOf("Адрес", "Картинка") else listOf("Address", "Image")
+                val titles = if (bulgarian) listOf("Провери", "Картинка", "Линк") else listOf("Check", "Image", "Link")
                 titles.forEachIndexed { index, title ->
                     Tab(
                         selected = tab == index,
@@ -54,9 +56,11 @@ fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
                 }
             }
             Box(Modifier.weight(1f)) {
+                val search = { link: String -> links.open(link); tab = 2 }
                 if (tab == 0) {
                     Box(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { AddressScreen(address, { address = it }, bulgarian) }
-                } else ImageScreen(bulgarian)
+                } else if (tab == 1) ImageScreen(bulgarian, search)
+                else LinkScreen(bulgarian, links)
             }
         }
     }

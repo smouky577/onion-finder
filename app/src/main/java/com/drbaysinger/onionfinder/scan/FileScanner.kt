@@ -90,15 +90,8 @@ object FileScanner {
 
         val extension = name.substringAfterLast('.', "").lowercase()
         val wrong = extension.takeIf { it.isNotEmpty() && type != null && it !in type.extensions }
-        val sorted = search.findings.sortedWith(compareBy({ it.certainty }, { order(it) }))
+        val sorted = search.findings.sortedWith(Finding.order)
         return ScanReport(type, wrong, structure.damaged || type == null, structure.limited || search.limited, pixels, picture != null, sorted)
-    }
-
-    private fun order(finding: Finding) = when {
-        finding.onion != null -> 0
-        finding.isLink -> 1
-        finding.bytes == null -> 2
-        else -> 3
     }
 
     /** What stands after the image: a known file, unknown data, or only zeros. */
