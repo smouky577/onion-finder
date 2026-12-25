@@ -53,22 +53,13 @@ fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
                     )
                 }
             }
-            Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-                if (tab == 0) AddressScreen(address, { address = it }, bulgarian) else ImageScreen(bulgarian)
+            Box(Modifier.weight(1f)) {
+                if (tab == 0) {
+                    Box(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { AddressScreen(address, { address = it }, bulgarian) }
+                } else ImageScreen(bulgarian)
             }
         }
     }
     // Outside the theme on purpose: its taller lines make the window cover the app name in landscape.
     if (about) AboutDialog(bulgarian) { about = false }
-}
-
-// Phases 2 and 3 of PLAN.md go here.
-@Composable
-private fun ImageScreen(bulgarian: Boolean) {
-    Text(
-        if (bulgarian) "Тук ще се търсят скрити адреси, линкове и текст в картинка."
-        else "This is where an image will be searched for hidden addresses, links and text.",
-        color = HeaderColors.muted,
-        fontSize = 15.sp,
-    )
 }

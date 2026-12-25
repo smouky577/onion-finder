@@ -11,8 +11,8 @@ android {
         applicationId = "com.drbaysinger.onionfinder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2"
+        versionCode = 5
+        versionName = "0.3"
     }
 
     compileOptions {
@@ -21,6 +21,9 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // ExifInterface only needs android.util.Log, so it can be tested on the computer.
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
@@ -29,5 +32,14 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.exifinterface:exifinterface:1.4.1")
     testImplementation("junit:junit:4.13.2")
+}
+
+tasks.withType<Test>().configureEach {
+    // Ordinary photos for checking false results; not in git, the test is skipped without them.
+    systemProperty("photos", rootProject.file("photos-local").absolutePath)
+    systemProperty("samples", layout.buildDirectory.dir("samples").get().asFile.absolutePath)
+    maxHeapSize = "1g"
 }

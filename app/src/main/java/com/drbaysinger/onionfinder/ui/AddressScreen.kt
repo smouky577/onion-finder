@@ -31,9 +31,13 @@ import com.drbaysinger.onionfinder.onion.OnionCheck
 import com.drbaysinger.onionfinder.onion.OnionResult
 
 private const val MAX_INPUT = 2000 // a huge paste must not freeze the screen
-private val good = Color(0xFF7FD1A0)
-private val warning = Color(0xFFF0BE6A)
-private val wrong = Color(0xFFFF8A80)
+
+/** The same colours in both tabs. */
+object StatusColors {
+    val good = Color(0xFF7FD1A0)
+    val warning = Color(0xFFF0BE6A)
+    val wrong = Color(0xFFFF8A80)
+}
 
 @Composable
 fun AddressScreen(input: String, onInput: (String) -> Unit, bulgarian: Boolean) {
@@ -72,9 +76,9 @@ fun AddressScreen(input: String, onInput: (String) -> Unit, bulgarian: Boolean) 
 @Composable
 private fun ResultText(result: OnionResult, bulgarian: Boolean) {
     val color = when (result.check) {
-        OnionCheck.Valid -> good
-        OnionCheck.OldV2, is OnionCheck.WrongLength -> warning
-        else -> wrong
+        OnionCheck.Valid -> StatusColors.good
+        OnionCheck.OldV2, is OnionCheck.WrongLength -> StatusColors.warning
+        else -> StatusColors.wrong
     }
     Text(describe(result.check, bulgarian), color = color, fontSize = 16.sp, fontWeight = FontWeight.Medium)
     if (result.check == OnionCheck.NotOnion) return
@@ -85,7 +89,7 @@ private fun ResultText(result: OnionResult, bulgarian: Boolean) {
         buildAnnotatedString {
             if (result.subdomain.isNotEmpty()) append(result.subdomain + ".")
             result.address.codePoints().toArray().forEachIndexed { index, code ->
-                val style = if (index + 1 in bad) SpanStyle(color = HeaderColors.background, background = wrong) else SpanStyle(color = HeaderColors.text)
+                val style = if (index + 1 in bad) SpanStyle(color = HeaderColors.background, background = StatusColors.wrong) else SpanStyle(color = HeaderColors.text)
                 withStyle(style) { append(String(Character.toChars(code))) }
             }
             append(".onion")

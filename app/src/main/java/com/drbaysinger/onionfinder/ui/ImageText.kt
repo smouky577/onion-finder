@@ -1,0 +1,89 @@
+package com.drbaysinger.onionfinder.ui
+
+import com.drbaysinger.onionfinder.decode.Step
+import com.drbaysinger.onionfinder.scan.Certainty
+import com.drbaysinger.onionfinder.scan.FoundBytes
+import com.drbaysinger.onionfinder.scan.Place
+import com.drbaysinger.onionfinder.scan.PlaceKind
+import com.drbaysinger.onionfinder.scan.ScanReport
+import com.drbaysinger.onionfinder.scan.TextEncoding
+
+fun describe(certainty: Certainty, bulgarian: Boolean) = when (certainty) {
+    Certainty.SURE -> if (bulgarian) "СИГУРНО" else "SURE"
+    Certainty.PROBABLE -> if (bulgarian) "ВЕРОЯТНО" else "PROBABLE"
+    Certainty.POSSIBLE -> if (bulgarian) "ВЪЗМОЖНО" else "POSSIBLE"
+}
+
+fun describe(place: Place, bulgarian: Boolean): String {
+    val where = when (place.kind) {
+        PlaceKind.METADATA -> if (bulgarian) "метаданни, ${place.detail}" else "metadata, ${place.detail}"
+        PlaceKind.REGION -> if (bulgarian) "част ${place.detail} на файла" else "part ${place.detail} of the file"
+        PlaceKind.TRAILING -> if (bulgarian) "след края на картинката" else "after the end of the image"
+        PlaceKind.FILE -> if (bulgarian) "вътре във файла" else "inside the file"
+    }
+    val offset = if (place.offset < 0) "" else if (bulgarian) ", байт ${place.offset}" else ", byte ${place.offset}"
+    val encoding = place.encoding?.takeIf { it != TextEncoding.UTF8 }?.let { ", ${it.title}" }.orEmpty()
+    return where + offset + encoding
+}
+
+fun describe(steps: List<Step>, bulgarian: Boolean): String {
+    if (steps.isEmpty()) return if (bulgarian) "без разкодиране" else "without decoding"
+    return steps.joinToString(" → ") { step ->
+        when (step) {
+            Step.Base64 -> "base64"
+            Step.Base32 -> "base32"
+            Step.Hex -> "hex"
+            Step.Binary -> if (bulgarian) "двоично" else "binary"
+            is Step.Whitespace -> when {
+                bulgarian -> if (step.spaceIsOne) "интервал=1, таб=0" else "интервал=0, таб=1"
+                else -> if (step.spaceIsOne) "space=1, tab=0" else "space=0, tab=1"
+            }
+            is Step.Caesar -> if (bulgarian) "Цезар с ${step.shift}" else "Caesar by ${step.shift}"
+            Step.Reverse -> if (bulgarian) "отзад напред" else "reversed"
+        }
+    }
+}
+
+fun describe(found: FoundBytes, bulgarian: Boolean): String {
+    val size = formatSize(found.size, bulgarian)
+    val type = found.type?.title
+    return when {
+        type == null -> if (bulgarian) "Непознати данни, $size" else "Unknown data, $size"
+        bulgarian -> "Файл $type, $size"
+        else -> "$type file, $size"
+    }
+}
+
+fun formatSize(size: Int, bulgarian: Boolean): String = when {
+    size < 1024 -> if (bulgarian) "$size байта" else "$size bytes"
+    size < 1024 * 1024 -> "${size / 1024} KB"
+    else -> "${size / (1024 * 1024)}${if (bulgarian) "," else "."}${size % (1024 * 1024) * 10L / (1024 * 1024)} MB"
+}
+
+fun describe(error: ImageError, bulgarian: Boolean) = when (error) {
+    ImageError.TOO_BIG -> if (bulgarian) "Файлът е над 50 MB." else "The file is over 50 MB."
+    ImageError.EMPTY -> if (bulgarian) "Файлът е празен." else "The file is empty."
+    ImageError.UNREADABLE -> if (bulgarian) "Файлът не може да се прочете." else "The file cannot be read."
+    ImageError.NO_MEMORY -> if (bulgarian) "Паметта на телефона не стигна за този файл." else "The phone does not have enough memory for this file."
+}
+
+/** Never says that the image is clean. */
+fun summary(report: ScanReport, bulgarian: Boolean): String? = when {
+    report.findings.isEmpty() ->
+        if (bulgarian) "Не намерих нищо с тези проверки. Може да има нещо, скрито с парола или по друг начин."
+        else "I found nothing with these checks. There may be something hidden with a password or in another way."
+    report.findings.all { it.certainty == Certainty.POSSIBLE } ->
+        if (bulgarian) "Не намерих нищо сигурно или вероятно. Може да има нещо, скрито с парола или по друг начин."
+        else "I found nothing sure or probable. There may be something hidden with a password or in another way."
+    else -> null
+}
+
+fun warnings(report: ScanReport, bulgarian: Boolean): List<String> = buildList {
+    val type = report.type
+    if (type == null) add(if (bulgarian) "Непознат вид файл. Търсих само текст." else "Unknown kind of file. I only searched for text.")
+    else if (report.damaged) add(if (bulgarian) "Файлът е повреден или непълен. Търсих в това, което се чете." else "The file is damaged or incomplete. I searched what can be read.")
+    report.wrongExtension?.let {
+        add(if (bulgarian) "Името завършва на .$it, но файлът е ${type?.title}." else "The name ends in .$it, but the file is ${type?.title}.")
+    }
+    if (report.limited) add(if (bulgarian) "Има твърде много текст, затова част от него не е проверена докрай." else "There is too much text, so part of it was not checked completely.")
+}
