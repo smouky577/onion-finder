@@ -25,12 +25,14 @@ object Links {
             if (dot < 0) break
             val end = dot + SUFFIX.length
             from = end
-            if (end < text.length && (isAlnum(text[end]) || text[end] == '-')) continue
+            // ".onions" is not an address, but after a right checksum it is only noise.
+            val goesOn = end < text.length && (isAlnum(text[end]) || text[end] == '-')
             var start = dot
             while (start > 0 && dot - start < 300 && isAlnum(text[start - 1])) start--
             if (dot - start < 10) continue
             val label = text.substring(start, dot)
             val result1 = OnionAddress.check(label + SUFFIX)!!
+            if (goesOn && OnionAddress.check(label.takeLast(OnionAddress.V3_LENGTH))!!.check != OnionCheck.Valid) continue
             // Other readable bytes may be glued to the front of the address.
             if (result1.check != OnionCheck.Valid && label.length > OnionAddress.V3_LENGTH) {
                 val last = label.takeLast(OnionAddress.V3_LENGTH)

@@ -18,6 +18,9 @@ object TextBytes {
     /** Longer texts are searched in parts, so that a 50 MB text file does not fill the memory. */
     private const val MAX_RUN = 4_000_000
 
+    /** Bytes that can be part of a readable text. */
+    private val kinds = BooleanArray(256) { isPlain(it) || it in 0x80..0xBF || it in 0xC2..0xF4 }
+
     private fun isPlain(b: Int) = b in 0x20..0x7E || b == 9 || b == 10 || b == 13
 
     private fun isReadable(code: Int) = when {
@@ -57,6 +60,15 @@ object TextBytes {
      */
     private fun significantLength(size: Int) = maxOf(MIN_LENGTH, ceil(ln(1.3 * size) / ln(1 / 0.40)).toInt())
 
+    /** The readable beginning of [bytes], when it is most of them: other bytes were taken by mistake after the end of the text. */
+    fun decodeBeginning(bytes: ByteArray): String? {
+        var size = 0
+        while (size < bytes.size && kinds[bytes[size].toInt() and 0xFF]) size++
+        if (size < 16 || size < bytes.size * 0.7) return null
+        for (cut in 0..3) decode(bytes.copyOf(size - cut))?.let { return it }
+        return null
+    }
+
     fun find(data: ByteArray, start: Int, end: Int, tick: (Int) -> Unit, onRun: (TextRun) -> Unit) {
         var plain = 0
         for (i in start until end) if (isPlain(data[i].toInt())) plain++ else if (isUtf8Letter(data, i, end)) plain += 2
@@ -70,8 +82,16 @@ object TextBytes {
             if (text.length >= minimum) onRun(TextRun(text.toString(), runStart, TextEncoding.UTF8, own))
             text.setLength(0)
         }
+        var nextTick = start
         while (pos < end) {
-            if (pos and 0xFFFF == 0) tick(pos)
+            if (pos >= nextTick) { tick(pos); nextTick = pos + 0x10000 }
+            if (text.isEmpty()) {
+                // A run needs [minimum] good bytes, so look at the last of them first and jump over what cannot be a run.
+                var last = pos + minimum - 1
+                if (last >= end) break
+                while (last >= pos && kinds[data[last].toInt() and 0xFF]) last--
+                if (last >= pos) { pos = last + 1; continue }
+            }
             val b = data[pos].toInt()
             var code = b
             var length = 1
@@ -112,9 +132,16 @@ object TextBytes {
         val text = StringBuilder()
         for (shift in 0..1) {
             var pos = start + shift
-            var steps = 0
+            var nextTick = pos
+            val high = if (encoding == TextEncoding.UTF16LE) 1 else 0
             while (true) {
-                if (steps++ and 0xFFFF == 0) tick(minOf(pos, end))
+                if (pos >= nextTick) { tick(minOf(pos, end)); nextTick = pos + 0x10000 }
+                if (text.isEmpty()) {
+                    var last = pos + 2 * (MIN_LENGTH - 1)
+                    if (last + 1 >= end) break
+                    while (last >= pos && data[last + high].toInt().let { it == 0 || it == 4 || it == 0x20 || it == 0x21 }) last -= 2
+                    if (last >= pos) { pos = last + 2; continue }
+                }
                 val code = if (pos + 1 >= end) -1 else {
                     val a = data[pos].toInt() and 0xFF
                     val b = data[pos + 1].toInt() and 0xFF

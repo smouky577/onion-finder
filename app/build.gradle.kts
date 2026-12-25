@@ -11,8 +11,8 @@ android {
         applicationId = "com.drbaysinger.onionfinder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.3"
+        versionCode = 6
+        versionName = "0.4"
     }
 
     compileOptions {
@@ -34,6 +34,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.exifinterface:exifinterface:1.4.1")
+    implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
 }
 
@@ -42,4 +43,5 @@ tasks.withType<Test>().configureEach {
     systemProperty("photos", rootProject.file("photos-local").absolutePath)
     systemProperty("samples", layout.buildDirectory.dir("samples").get().asFile.absolutePath)
     maxHeapSize = "1g"
+    maxParallelForks = 3
 }

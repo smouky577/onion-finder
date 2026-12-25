@@ -4,6 +4,8 @@ import com.drbaysinger.onionfinder.decode.Step
 import com.drbaysinger.onionfinder.scan.Certainty
 import com.drbaysinger.onionfinder.scan.FoundBytes
 import com.drbaysinger.onionfinder.scan.Place
+import com.drbaysinger.onionfinder.scan.PixelCheck
+import com.drbaysinger.onionfinder.scan.PixelOrder
 import com.drbaysinger.onionfinder.scan.PlaceKind
 import com.drbaysinger.onionfinder.scan.ScanReport
 import com.drbaysinger.onionfinder.scan.TextEncoding
@@ -20,10 +22,23 @@ fun describe(place: Place, bulgarian: Boolean): String {
         PlaceKind.REGION -> if (bulgarian) "част ${place.detail} на файла" else "part ${place.detail} of the file"
         PlaceKind.TRAILING -> if (bulgarian) "след края на картинката" else "after the end of the image"
         PlaceKind.FILE -> if (bulgarian) "вътре във файла" else "inside the file"
+        PlaceKind.CODE -> if (bulgarian) "код в картинката, ${place.detail}" else "code in the image, ${place.detail}"
+        PlaceKind.PIXELS -> place.pixels?.let { describe(it, bulgarian) }.orEmpty()
     }
     val offset = if (place.offset < 0) "" else if (bulgarian) ", байт ${place.offset}" else ", byte ${place.offset}"
     val encoding = place.encoding?.takeIf { it != TextEncoding.UTF8 }?.let { ", ${it.title}" }.orEmpty()
     return where + offset + encoding
+}
+
+private fun describe(order: PixelOrder, bulgarian: Boolean): String {
+    val channels = when (order.channels) {
+        "Y" -> if (bulgarian) "сивото" else "gray"
+        "P" -> if (bulgarian) "номера на цвета" else "the colour number"
+        "A" -> if (bulgarian) "прозрачността (A)" else "transparency (A)"
+        else -> order.channels
+    }
+    return if (bulgarian) "в пикселите, най-младши бит на $channels, ${if (order.byColumns) "по колони" else "по редове"}${if (order.lowFirst) ", обърнат ред на битовете" else ""}"
+    else "in the pixels, lowest bit of $channels, ${if (order.byColumns) "by columns" else "by rows"}${if (order.lowFirst) ", reversed bit order" else ""}"
 }
 
 fun describe(steps: List<Step>, bulgarian: Boolean): String {
@@ -86,4 +101,20 @@ fun warnings(report: ScanReport, bulgarian: Boolean): List<String> = buildList {
         add(if (bulgarian) "Името завършва на .$it, но файлът е ${type?.title}." else "The name ends in .$it, but the file is ${type?.title}.")
     }
     if (report.limited) add(if (bulgarian) "Има твърде много текст, затова част от него не е проверена докрай." else "There is too much text, so part of it was not checked completely.")
+}
+
+/** What was not searched, so that "nothing found" is not misunderstood. */
+fun notChecked(report: ScanReport, bulgarian: Boolean): String? {
+    if (report.type?.isImage != true) return null
+    val pixels = when (report.pixels) {
+        PixelCheck.DONE -> null
+        PixelCheck.LOSSY ->
+            if (bulgarian) "Скрито в най-младшите битове не се търси при ${report.type.title}: записването променя пикселите."
+            else "The lowest bits are not searched in ${report.type.title}: saving changes the pixels."
+        PixelCheck.NOT_POSSIBLE ->
+            if (bulgarian) "Най-младшите битове на тази картинка не са проверени." else "The lowest bits of this image were not checked."
+    }
+    val codes = if (report.codesChecked) null
+    else if (bulgarian) "Картинката не може да се отвори, затова не са търсени QR и баркодове." else "The image cannot be opened, so QR codes and barcodes were not searched."
+    return listOfNotNull(pixels, codes).joinToString(" ").ifEmpty { null }
 }

@@ -27,7 +27,7 @@ class FileScannerTest {
     private val jpeg = image("jpg")
     private val png = image("png")
 
-    private fun scan(data: ByteArray, name: String = "") = FileScanner.scan(data, name) {}
+    private fun scan(data: ByteArray, name: String = "") = FileScanner.scan(data, name, JdkReader) {}
     private fun b64(text: String) = Base64.getEncoder().encodeToString(text.toByteArray())
 
     private fun ScanReport.sure(address: String): Finding {
@@ -252,7 +252,7 @@ class FileScannerTest {
         class Stop : RuntimeException()
         var calls = 0
         try {
-            FileScanner.scan(jpeg, "") { if (++calls == 3) throw Stop() }
+            FileScanner.scan(jpeg, "", JdkReader) { if (++calls == 3) throw Stop() }
             throw AssertionError("not stopped")
         } catch (_: Stop) {
         }

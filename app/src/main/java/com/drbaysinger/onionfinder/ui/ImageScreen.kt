@@ -41,6 +41,7 @@ import com.drbaysinger.onionfinder.scan.Certainty
 import com.drbaysinger.onionfinder.scan.FileType
 import com.drbaysinger.onionfinder.scan.Finding
 import com.drbaysinger.onionfinder.scan.FoundBytes
+import com.drbaysinger.onionfinder.views.EyeView
 
 private const val MAX_ON_SCREEN = 600
 private const val MAX_POSSIBLE = 200
@@ -60,6 +61,10 @@ fun ImageScreen(bulgarian: Boolean, model: ImageViewModel = viewModel()) {
         else if (uri != null) toast("Не се записа, опитай пак", "Not saved, try again")
     }
     val state = model.state
+    model.eye?.let { eye ->
+        EyeScreen(eye, bulgarian, model::showEye, model::closeEye)
+        return
+    }
     var showPossible by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -82,8 +87,8 @@ fun ImageScreen(bulgarian: Boolean, model: ImageViewModel = viewModel()) {
         when (state) {
             ImageState.Idle -> item {
                 Hint(
-                    if (bulgarian) "Търси адреси, линкове и текст във файла на картинката: в метаданните, след края и между данните. Картинката не се качва никъде.\n\nПикселите още не се проверяват."
-                    else "Searches the image file for addresses, links and text: in the metadata, after the end and among the data. The image is not uploaded anywhere.\n\nThe pixels are not checked yet.",
+                    if (bulgarian) "Търси адреси, линкове и текст във файла на картинката и в пикселите, QR и баркодове. Картинката не се качва никъде."
+                    else "Searches the image file and the pixels for addresses, links and text, and for QR codes and barcodes. The image is not uploaded anywhere.",
                 )
             }
             is ImageState.Running -> Unit
@@ -93,10 +98,13 @@ fun ImageScreen(bulgarian: Boolean, model: ImageViewModel = viewModel()) {
                 val (possible, clear) = report.findings.partition { it.certainty == Certainty.POSSIBLE }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Hint(listOf(state.name, report.type?.title.orEmpty(), formatSize(state.size, bulgarian)).filter { it.isNotEmpty() }.joinToString(" · "))
+                        Hint(listOf(state.name, report.type?.title.orEmpty(), formatSize(state.data.size, bulgarian)).filter { it.isNotEmpty() }.joinToString(" · "))
                         warnings(report, bulgarian).forEach { Text(it, color = StatusColors.warning, fontSize = 14.sp) }
                         summary(report, bulgarian)?.let { Text(it, color = HeaderColors.text, fontSize = 16.sp) }
-                        Hint(if (bulgarian) "Пикселите още не се проверяват." else "The pixels are not checked yet.")
+                        notChecked(report, bulgarian)?.let { Hint(it) }
+                        if (report.codesChecked) {
+                            OutlinedButton(onClick = { model.showEye(EyeView.Dark) }) { Text(if (bulgarian) "Изгледи за окото" else "Views for the eye") }
+                        }
                     }
                 }
                 val save: (Finding) -> Unit = { finding ->

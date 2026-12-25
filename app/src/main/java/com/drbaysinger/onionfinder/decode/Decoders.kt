@@ -72,15 +72,18 @@ object Decoders {
         return result
     }
 
+    /** "=" stands only at the end; what follows it does not belong to the code. */
+    private fun untilPadding(token: String) = token.trimStart('=').substringBefore('=')
+
     private fun base64(token: String): ByteArray? {
-        val clean = token.trim('=').replace('-', '+').replace('_', '/')
-        if (clean.length < 8 || clean.length % 4 == 1 || '=' in clean) return null
+        val clean = untilPadding(token).replace('-', '+').replace('_', '/')
+        if (clean.length < 8 || clean.length % 4 == 1) return null
         return try { Base64.getDecoder().decode(clean) } catch (_: IllegalArgumentException) { null }
     }
 
     private fun base32(token: String): ByteArray? {
-        val clean = token.trim('=')
-        if (clean.length % 8 !in intArrayOf(0, 2, 4, 5, 7) || '=' in clean) return null
+        val clean = untilPadding(token)
+        if (clean.length % 8 !in intArrayOf(0, 2, 4, 5, 7)) return null
         // Mixed case is not base32.
         if (clean.any { it in 'a'..'z' } && clean.any { it in 'A'..'Z' }) return null
         val out = ByteArray(clean.length * 5 / 8)

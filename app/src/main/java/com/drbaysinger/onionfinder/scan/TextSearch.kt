@@ -16,6 +16,12 @@ enum class Trust {
     /** Cut out of binary data: shown when it looks like text. */
     RAW,
 
+    /** The beginning of the hidden bits in the pixels: shown even when the words are not known. */
+    START,
+
+    /** Read from a QR code or a barcode. */
+    CODE,
+
     /** From the picture data: shown only when it is a clear text. */
     PICTURE,
 
@@ -49,7 +55,7 @@ class TextSearch(private val tick: () -> Unit) {
     private fun explore(text: String, place: Place, steps: List<Step>, trust: Trust): Boolean {
         tick()
         if (text.isEmpty() || !visited.add(text)) return false
-        var strong = addressesAndLinks(text, place, steps)
+        var strong = addressesAndLinks(text, place, steps, trust == Trust.CODE)
 
         if (steps.size < MAX_DEPTH) {
             strong = decodeBytes(text, place, steps) or strong
@@ -60,9 +66,13 @@ class TextSearch(private val tick: () -> Unit) {
         }
 
         val shown = text.trim()
-        if (shown.length < (if (trust == Trust.FIELD || trust == Trust.TECHNICAL_FIELD) 1 else TextBytes.MIN_LENGTH)) return strong
+        if (shown.length < (if (trust == Trust.FIELD || trust == Trust.TECHNICAL_FIELD || trust == Trust.CODE) 1 else TextBytes.MIN_LENGTH)) return strong
+        if (trust == Trust.CODE) {
+            if (!isOnlyLink(shown)) addText(shown, Certainty.SURE, place, steps)
+            return true
+        }
         val meaningful = trust != Trust.NONE && trust != Trust.TECHNICAL_FIELD && !isProgramText(shown) &&
-            Language.isMeaningful(shown, if (trust == Trust.RAW || trust == Trust.PICTURE) Language.STRICT else Language.NORMAL)
+            Language.isMeaningful(shown, if (trust == Trust.RAW || trust == Trust.PICTURE || trust == Trust.START) Language.STRICT else Language.NORMAL)
         if (meaningful && !isOnlyLink(shown)) {
             addText(shown, Certainty.PROBABLE, place, steps)
             return true
@@ -125,7 +135,7 @@ class TextSearch(private val tick: () -> Unit) {
         val afterTransform = steps.lastOrNull().let { it is Step.Caesar || it == Step.Reverse }
         Decoders.toBytes(text) { step, bytes ->
             tick()
-            val decoded = TextBytes.decode(bytes)?.trim('\u0000')
+            val decoded = (TextBytes.decode(bytes) ?: TextBytes.decodeBeginning(bytes))?.trim('\u0000')
             if (decoded == null) {
                 val type = if (bytes.size >= 32) FileType.detect(bytes) else null
                 if (type != null && !afterTransform) {
@@ -147,7 +157,7 @@ class TextSearch(private val tick: () -> Unit) {
         return if (afterTransform) length >= 16 else length >= 12 || looksReadable(text)
     }
 
-    private fun addressesAndLinks(text: String, place: Place, steps: List<Step>): Boolean {
+    private fun addressesAndLinks(text: String, place: Place, steps: List<Step>, fromCode: Boolean = false): Boolean {
         var strong = false
         for (a in Links.addresses(text)) {
             val sure = a.check == OnionCheck.Valid
@@ -155,7 +165,7 @@ class TextSearch(private val tick: () -> Unit) {
             strong = true
         }
         for (link in Links.links(text)) {
-            add("link:${link.text}", Finding(if (link.technical) Certainty.POSSIBLE else Certainty.PROBABLE, link.text, place, steps, isLink = true))
+            add("link:${link.text}", Finding(if (fromCode) Certainty.SURE else if (link.technical) Certainty.POSSIBLE else Certainty.PROBABLE, link.text, place, steps, isLink = true))
             if (!link.technical) strong = true
         }
         return strong
