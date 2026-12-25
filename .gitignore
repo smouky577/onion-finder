@@ -14,6 +14,7 @@ keystore.properties
 # Claude Code notes (local only)
 CLAUDE.md
 handoff*.md
+PLAN.md
 
 # Ordinary photos for checking false results
 /photos-local/
