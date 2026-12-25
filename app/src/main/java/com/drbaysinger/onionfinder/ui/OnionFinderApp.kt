@@ -36,6 +36,7 @@ private val colors = darkColorScheme(
 @Composable
 fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var address by rememberSaveable { mutableStateOf("") }
     var about by rememberSaveable { mutableStateOf(false) }
 
     MaterialTheme(colorScheme = colors) {
@@ -53,23 +54,12 @@ fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
                 }
             }
             Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-                if (tab == 0) AddressScreen(bulgarian) else ImageScreen(bulgarian)
+                if (tab == 0) AddressScreen(address, { address = it }, bulgarian) else ImageScreen(bulgarian)
             }
         }
     }
     // Outside the theme on purpose: its taller lines make the window cover the app name in landscape.
     if (about) AboutDialog(bulgarian) { about = false }
-}
-
-// Phase 1 of PLAN.md goes here.
-@Composable
-private fun AddressScreen(bulgarian: Boolean) {
-    Text(
-        if (bulgarian) "Тук ще се проверява дали един .onion адрес е цял и без грешка."
-        else "This is where a .onion address will be checked for being complete and free of mistakes.",
-        color = HeaderColors.muted,
-        fontSize = 15.sp,
-    )
 }
 
 // Phases 2 and 3 of PLAN.md go here.
