@@ -1,0 +1,19 @@
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+local.properties
+captures/
+
+# Signing
+keystore.properties
+*.jks
+*.keystore
+
+# Claude Code notes (local only)
+CLAUDE.md
+handoff*.md
+
+# Ordinary photos for checking false results
+/photos-local/

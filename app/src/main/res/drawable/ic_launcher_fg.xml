@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An onion inside a magnifying glass. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M66,66 L79,79"
+        android:strokeColor="#F3F0F7"
+        android:strokeLineCap="round"
+        android:strokeWidth="6" />
+    <path
+        android:fillColor="#231C2E"
+        android:pathData="M50,28 a22,22 0,1 1,0 44 a22,22 0,1 1,0 -44z"
+        android:strokeColor="#F3F0F7"
+        android:strokeWidth="4" />
+    <path
+        android:fillColor="#C39BF0"
+        android:pathData="M50,34 C51,41 63,44 63,54 C63,61 57,65 50,65 C43,65 37,61 37,54 C37,44 49,41 50,34z" />
+    <path
+        android:pathData="M50,42 C46,47 44,50 44,55 C44,59 46,62 50,65 M50,42 C54,47 56,50 56,55 C56,59 54,62 50,65"
+        android:strokeColor="#5B3B86"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+</vector>
