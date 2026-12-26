@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.drbaysinger.onionfinder.R
 import com.drbaysinger.onionfinder.net.Fetcher
 import com.drbaysinger.onionfinder.onion.OnionCheck
 import com.drbaysinger.onionfinder.scan.Certainty
@@ -112,7 +113,7 @@ private fun Buttons(text: String, link: String?, bulgarian: Boolean, onSearch: (
         if (link != null) TextButton(onClick = { onSearch(link) }) { Text(if (bulgarian) "Търси и в него" else "Search in it too") }
         TextButton(onClick = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("Onion Finder", text))
+            clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), text))
             Toast.makeText(context, if (bulgarian) "Копирано" else "Copied", Toast.LENGTH_SHORT).show()
         }) { Text(if (bulgarian) "Копирай" else "Copy") }
     }

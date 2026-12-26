@@ -1,3 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Onion Finder</string>
+    <!-- РЕШЕНИЕ (2026-12-26): избрано името „Secret Finder“ вместо „Onion Finder“. Причина: старото име е малко подвеждащо.
+         applicationId, пакетът и иконата остават, за да се обновяват старите инсталации. -->
+    <string name="app_name" translatable="false">Secret Finder</string>
 </resources>

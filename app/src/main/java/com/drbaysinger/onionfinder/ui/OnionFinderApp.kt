@@ -20,9 +20,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.drbaysinger.onionfinder.R
 
 private val colors = darkColorScheme(
     primary = HeaderColors.accent,
@@ -43,7 +45,7 @@ fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
 
     MaterialTheme(colorScheme = colors) {
         Column(Modifier.fillMaxSize().background(HeaderColors.background).safeDrawingPadding()) {
-            TopBar("Onion Finder", bulgarian, onToggleLanguage) { about = true }
+            TopBar(stringResource(R.string.app_name), bulgarian, onToggleLanguage) { about = true }
             PrimaryTabRow(selectedTabIndex = tab) {
                 val titles = if (bulgarian) listOf("Провери", "Картинка", "Линк") else listOf("Check", "Image", "Link")
                 titles.forEachIndexed { index, title ->
