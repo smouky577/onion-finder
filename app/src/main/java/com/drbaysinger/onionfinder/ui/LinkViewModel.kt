@@ -46,9 +46,15 @@ class LinkViewModel : ViewModel() {
     var chosen by mutableStateOf<Set<String>>(emptySet())
         private set
 
+    /** Searched, but without views, because the memory is for the others. */
+    var notKept by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     /** From the page and from the images, the best first. */
     var findings by mutableStateOf<List<Finding>>(emptyList())
         private set
+
+    val eyes = EyeViewer(viewModelScope)
 
     private var job: Job? = null
     private var fetcher: Fetcher? = null
@@ -56,6 +62,7 @@ class LinkViewModel : ViewModel() {
     /** [viaTor] is for links found in a page that came through Tor. */
     fun open(link: String, viaTor: Boolean = false, allowHttp: Boolean = false) {
         input = link
+        eyes.close()
         start { search, show ->
             val found = try {
                 search.open(link, viaTor, allowHttp) { stage, number -> show(LinkProgress(stage, number)) }
@@ -73,6 +80,7 @@ class LinkViewModel : ViewModel() {
         result = null
         images = emptyMap()
         chosen = emptySet()
+        notKept = emptySet()
         findings = emptyList()
     }
 
@@ -99,7 +107,11 @@ class LinkViewModel : ViewModel() {
                 show(LinkProgress(Stage.DOWNLOADING, 0, index + 1, urls.size))
                 val found = search.image(url, page.viaTor, allowHttp) { show(LinkProgress(Stage.SEARCHING, it, index + 1, urls.size)) }
                 withContext(Dispatchers.Main) {
-                    images = images + (url to found)
+                    // Twenty large images would fill the memory, so only the first ones stay for the views.
+                    val kept = images.values.sumOf { it.data?.size ?: 0 }
+                    val fits = found.data == null || kept + found.data.size <= MAX_KEPT
+                    images = images + (url to if (fits) found else ImageResult(url, found.findings, null, found.limited))
+                    if (!fits) notKept = notKept + url
                     chosen = chosen - url
                     findings = (findings + found.findings).sortedWith(Finding.order)
                 }
@@ -152,4 +164,6 @@ class LinkViewModel : ViewModel() {
     }
 
     override fun onCleared() { fetcher?.stop() }
+
+    private companion object { const val MAX_KEPT = 60 * 1024 * 1024 }
 }

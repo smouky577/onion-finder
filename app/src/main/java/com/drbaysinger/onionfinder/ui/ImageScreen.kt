@@ -41,7 +41,6 @@ import com.drbaysinger.onionfinder.scan.Certainty
 import com.drbaysinger.onionfinder.scan.FileType
 import com.drbaysinger.onionfinder.scan.Finding
 import com.drbaysinger.onionfinder.scan.FoundBytes
-import com.drbaysinger.onionfinder.views.EyeView
 
 private const val MAX_ON_SCREEN = 600
 private const val MAX_POSSIBLE = 200
@@ -56,8 +55,8 @@ fun ImageScreen(bulgarian: Boolean, onSearch: (String) -> Unit, model: ImageView
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) model.open(uri) }
     val save = rememberFoundSaver(bulgarian)
     val state = model.state
-    model.eye?.let { eye ->
-        EyeScreen(eye, bulgarian, model::showEye, model::closeEye)
+    model.eyes.eye?.let { eye ->
+        EyeScreen(eye, bulgarian, model.eyes::show, model.eyes::close)
         return
     }
     var showPossible by rememberSaveable { mutableStateOf(false) }
@@ -111,7 +110,7 @@ fun ImageScreen(bulgarian: Boolean, onSearch: (String) -> Unit, model: ImageView
                         summary(report.findings, bulgarian)?.let { Text(it, color = HeaderColors.text, fontSize = 16.sp) }
                         notChecked(report, bulgarian)?.let { Hint(it) }
                         if (report.codesChecked) {
-                            OutlinedButton(onClick = { model.showEye(EyeView.Dark) }) { Text(if (bulgarian) "Изгледи за окото" else "Views for the eye") }
+                            EyeButton(bulgarian) { model.eyes.open(state.data) }
                         }
                     }
                 }

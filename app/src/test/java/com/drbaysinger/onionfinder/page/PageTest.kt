@@ -46,6 +46,21 @@ class PageTest {
         return found
     }
 
+    /** They are already searched, but a person has to be able to look at them too. */
+    @Test
+    fun embeddedImagesAreListed() {
+        val clean = TestImages.image("png")
+        val picture = clean + a.toByteArray()
+        fun data(bytes: ByteArray) = "data:image/png;base64," + Base64.getEncoder().encodeToString(bytes)
+        val report = scan(html("<img src='${data(clean)}'><img src='${data(picture)}'><img src='${data(clean)}'><img src=x.png><img src='data:image/gif;base64,AAAA'><a href='data:text/plain,hello'>x</a>"))
+        assertEquals(listOf("data: 1 PNG", "data: 2 PNG"), report.embedded.map { it.name })
+        assertTrue(report.embedded.all { it.opens })
+        assertTrue(picture.contentEquals(report.embedded[1].data))
+        assertEquals("data: 2 PNG", report.sure(PlaceKind.TRAILING).place.file)
+        assertEquals(listOf("https://site.test/dir/x.png"), report.images)
+        assertEquals(emptyList<String>(), scan(html("")).embedded.map { it.name })
+    }
+
     @Test
     fun ordinaryPageHasNoFindings() {
         val report = scan(html("""<nav class="menu top"><a href="/about">About us</a> <a href="https://other.test/x?a=1&amp;b=2#top">Another site</a></nav><script>var name = "garden"; window.load(name);</script><img src="tree.jpg">"""))

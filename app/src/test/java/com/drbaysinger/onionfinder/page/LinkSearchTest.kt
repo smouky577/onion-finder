@@ -11,6 +11,7 @@ import com.drbaysinger.onionfinder.scan.JdkReader
 import com.drbaysinger.onionfinder.scan.PlaceKind
 import com.drbaysinger.onionfinder.scan.TestImages
 import java.net.InetAddress
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -53,6 +54,8 @@ class LinkSearchTest {
         val address = image.findings.first()
         assertTrue(inPicture in address.value)
         assertEquals("p.png", address.place.file)
+        // Kept for the views.
+        assertArrayEquals(picture, image.data)
         assertEquals(PlaceKind.TRAILING, address.place.kind)
         assertEquals(NetError.NOT_FOUND, search().image("$base/lost.png", viaTor = false, allowHttp = true) {}.error)
     }
@@ -63,6 +66,7 @@ class LinkSearchTest {
         val result = search().open("http://site.test:${server.port}/wrong.txt", viaTor = false, allowHttp = true) { _, _ -> }
         assertEquals(FileType.PNG, result.file!!.type)
         assertTrue(inPicture in result.file.findings.first().value)
+        assertArrayEquals(picture, result.image)
     }
 
     /** From a .onion page also the files and the images of other sites come through Tor. */

@@ -53,5 +53,19 @@ fun notes(result: LinkResult, bulgarian: Boolean): List<String> = buildList {
     result.file?.let { addAll(warnings(it, bulgarian)) }
 }
 
+/** Faint letters in a picture are found only by a person. */
+fun drawnText(result: LinkResult, bulgarian: Boolean): String? {
+    val hasImages = result.file?.type?.isImage == true || result.page?.let { it.images.isNotEmpty() || it.embedded.isNotEmpty() } == true
+    return if (!hasImages) null
+    else if (bulgarian) "Приложението не чете текст, нарисуван в картинка. Погледни я с „Изгледи за окото“."
+    else "The app does not read text drawn in an image. Look at it with \"Views for the eye\"."
+}
+
+/** For an image that was already searched. */
+fun checked(findings: Int, bulgarian: Boolean) = when {
+    findings == 0 -> if (bulgarian) "Проверена: не намерих нищо с тези проверки" else "Checked: I found nothing with these checks"
+    else -> if (bulgarian) "Проверена: находки $findings" else "Checked: findings $findings"
+}
+
 fun tooMuch(bulgarian: Boolean) =
     if (bulgarian) "Има твърде много текст, затова част от него не е проверена докрай." else "There is too much text, so part of it was not checked completely."

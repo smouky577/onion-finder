@@ -20,7 +20,8 @@
 - **Линк:** сваля страница, текстов файл или картинка (до 20 MB) и търси вътре:
   - във видимия и скрития текст, коментарите, всички атрибути, скриптовете, стиловете, `.js` и `.css` файловете от същия сайт и `data:` адресите
   - в интервалите и табовете като битове, в целия файл и в края на редовете
-  - в картинките от страницата, които избереш (най-много 20 наведнъж)
+  - в картинките от страницата, които избереш (най-много 20 наведнъж), и във вградените в самия код
+  - изгледи за окото и тук, защото приложението не чете текст, нарисуван в картинка
   - в намерен линк търси само ако натиснеш „Търси и в него“
 
 Ако приложението не намери нищо, това не значи, че няма нищо скрито.
@@ -70,7 +71,8 @@ The ready file is in [Releases](https://github.com/smouky577/onion-finder/releas
 - **Link:** downloads a page, a text file or an image (up to 20 MB) and searches in it:
   - in the visible and hidden text, comments, all attributes, scripts, styles, the `.js` and `.css` files from the same site and `data:` addresses
   - in spaces and tabs as bits, in the whole file and at the ends of the lines
-  - in the images from the page that you choose (at most 20 at a time)
+  - in the images from the page that you choose (at most 20 at a time), and in the ones written inside the code itself
+  - views for the eye here too, because the app does not read text drawn in an image
   - searches in a found link only if you tap "Search in it too"
 
 If the app finds nothing, this does not mean that nothing is hidden.

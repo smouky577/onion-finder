@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drbaysinger.onionfinder.net.Fetcher
+import com.drbaysinger.onionfinder.page.EmbeddedImage
 import com.drbaysinger.onionfinder.page.LinkSearch
 import com.drbaysinger.onionfinder.page.Stage
 
@@ -56,10 +58,16 @@ fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
         showLinks = false
         model.open(link, viaTor)
     }
+    // Outside the list, so that closing the views returns to the same image.
+    val list = rememberLazyListState()
+    model.eyes.eye?.let { eye ->
+        EyeScreen(eye, bulgarian, model.eyes::show, model.eyes::close)
+        return
+    }
     val result = model.result
     val progress = model.progress
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -108,16 +116,20 @@ fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
                 notes(result, bulgarian).forEach { Text(it, color = StatusColors.warning, fontSize = 14.sp) }
                 if (progress == null) summary(model.findings, bulgarian)?.let { Text(it, color = HeaderColors.text, fontSize = 16.sp) }
                 result.file?.let { file -> notChecked(file, bulgarian)?.let { Hint(it) } }
+                drawnText(result, bulgarian)?.let { Text(it, color = StatusColors.warning, fontSize = 14.sp) }
+                result.image?.let { EyeButton(bulgarian, progress == null) { model.eyes.open(it) } }
             }
         }
         // Links from a page that came through Tor are also opened through Tor.
         val search = { link: String -> open(link, result.viaTor) }
         findings(model.findings, bulgarian, showPossible, { showPossible = !showPossible }, { save(it, it.place.file.ifEmpty { LinkSearch.nameOf(result.url) }) }, search)
         val images = result.page?.images.orEmpty()
-        if (images.isNotEmpty()) {
+        val embedded = result.page?.embedded.orEmpty()
+        if (images.isNotEmpty() || embedded.isNotEmpty()) {
             item {
                 Column {
-                    Text(if (bulgarian) "Картинки в страницата (${images.size})" else "Images in the page (${images.size})", color = HeaderColors.text, fontSize = 16.sp)
+                    Text(if (bulgarian) "Картинки в страницата (${images.size + embedded.size})" else "Images in the page (${images.size + embedded.size})", color = HeaderColors.text, fontSize = 16.sp)
+                    if (images.isEmpty()) return@Column
                     Hint(if (bulgarian) "Свалят се само избраните, най-много ${LinkSearch.MAX_IMAGES} наведнъж." else "Only the chosen ones are downloaded, at most ${LinkSearch.MAX_IMAGES} at a time.")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = { model.searchImages() }, enabled = progress == null && model.chosen.isNotEmpty()) {
@@ -127,6 +139,7 @@ fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
                     }
                 }
             }
+            items(embedded) { image -> EmbeddedRow(image, model, bulgarian) }
             items(images) { url -> ImageRow(url, model, bulgarian) }
         }
         ordinaryLinks(result.page?.links.orEmpty(), bulgarian, showLinks, { showLinks = !showLinks }, search)
@@ -148,6 +161,17 @@ fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
     }
 }
 
+/** Came with the page, so there is nothing to choose or download. */
+@Composable
+private fun EmbeddedRow(image: EmbeddedImage, model: LinkViewModel, bulgarian: Boolean) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(image.name, color = HeaderColors.text, fontSize = 15.sp)
+        Hint((if (bulgarian) "Вградена в страницата · " else "Inside the page · ") + formatSize(image.data.size, bulgarian))
+        Text(checked(model.findings.count { it.place.file == image.name }, bulgarian), color = StatusColors.good, fontSize = 14.sp)
+        if (image.opens) EyeButton(bulgarian, model.progress == null) { model.eyes.open(image.data) }
+    }
+}
+
 /** Only the name and the site: a small picture would have to be downloaded. */
 @Composable
 private fun ImageRow(url: String, model: LinkViewModel, bulgarian: Boolean) {
@@ -159,12 +183,10 @@ private fun ImageRow(url: String, model: LinkViewModel, bulgarian: Boolean) {
             Text(LinkSearch.nameOf(url).take(100), color = HeaderColors.text, fontSize = 15.sp)
             Hint(Fetcher.parse(url)?.host.orEmpty())
             if (done != null) {
-                val text = when {
-                    done.error != null -> describe(done.error, bulgarian)
-                    done.findings.isEmpty() -> if (bulgarian) "Проверена: не намерих нищо с тези проверки" else "Checked: I found nothing with these checks"
-                    else -> if (bulgarian) "Проверена: находки ${done.findings.size}" else "Checked: findings ${done.findings.size}"
-                }
+                val text = if (done.error != null) describe(done.error, bulgarian) else checked(done.findings.size, bulgarian)
                 Text(text, color = if (done.error != null) StatusColors.wrong else StatusColors.good, fontSize = 14.sp)
+                if (done.data != null) EyeButton(bulgarian, enabled) { model.eyes.open(done.data) }
+                else if (url in model.notKept) Hint(if (bulgarian) "Паметта не стига за изгледи на толкова картинки. Свали я и я избери в „Картинка“." else "There is not enough memory for views of so many images. Download it and choose it in \"Image\".")
             }
         }
     }

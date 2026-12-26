@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +43,10 @@ import androidx.compose.ui.unit.sp
 import com.drbaysinger.onionfinder.views.EyeView
 
 private const val MAX_ZOOM = 40f
+
+@Composable
+fun EyeButton(bulgarian: Boolean, enabled: Boolean = true, onClick: () -> Unit) =
+    OutlinedButton(onClick = onClick, enabled = enabled) { Text(if (bulgarian) "Изгледи за окото" else "Views for the eye") }
 
 /** Low screens get the choices on the left, so that the picture stays large. */
 @Composable

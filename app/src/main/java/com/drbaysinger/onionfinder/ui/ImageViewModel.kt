@@ -1,7 +1,6 @@
 package com.drbaysinger.onionfinder.ui
 
 import android.app.Application
-import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
@@ -15,13 +14,11 @@ import com.drbaysinger.onionfinder.scan.AndroidPictures
 import com.drbaysinger.onionfinder.scan.FileScanner
 import com.drbaysinger.onionfinder.scan.FoundBytes
 import com.drbaysinger.onionfinder.scan.ScanReport
-import com.drbaysinger.onionfinder.views.EyeView
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,23 +33,17 @@ sealed interface ImageState {
     data class Failed(val error: ImageError) : ImageState
 }
 
-/** [bitmap] is null while it is being made. [reduced] is how many times smaller than the image it is. */
-class EyeState(val view: EyeView, val bitmap: Bitmap?, val reduced: Int, val failed: Boolean = false)
-
 /** The search goes on when the phone is turned. The file stays only in memory; nothing is copied to disk. */
 class ImageViewModel(application: Application) : AndroidViewModel(application) {
     var state by mutableStateOf<ImageState>(ImageState.Idle)
         private set
     private var job: Job? = null
 
-    /** Null when the views are closed. */
-    var eye by mutableStateOf<EyeState?>(null)
-        private set
-    private var eyeJob: Job? = null
+    val eyes = EyeViewer(viewModelScope)
 
     fun open(uri: Uri) {
         job?.cancel()
-        closeEye()
+        eyes.close()
         state = ImageState.Running("", 0)
         job = viewModelScope.launch {
             val result = withContext(Dispatchers.Default) {
@@ -93,23 +84,6 @@ class ImageViewModel(application: Application) : AndroidViewModel(application) {
     fun stop() {
         job?.cancel()
         state = ImageState.Idle
-    }
-
-    fun showEye(view: EyeView) {
-        val data = (state as? ImageState.Done)?.data ?: return
-        // The old picture stays until the new one is ready.
-        eye = EyeState(view, eye?.bitmap, eye?.reduced ?: 1)
-        val before = eyeJob
-        eyeJob = viewModelScope.launch {
-            before?.cancelAndJoin() // two large pictures at once may not fit in memory
-            val made = withContext(Dispatchers.Default) { AndroidPictures.eyeView(data, view) { ensureActive() } }
-            eye = if (made == null) EyeState(view, null, 1, failed = true) else EyeState(view, made.first, made.second)
-        }
-    }
-
-    fun closeEye() {
-        eyeJob?.cancel()
-        eye = null
     }
 
     private fun nameOf(uri: Uri): String =

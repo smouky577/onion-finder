@@ -21,10 +21,12 @@ class LinkResult(
     /** How many .js and .css files were searched, and how many could not be downloaded or were over the limit. */
     val files: Int = 0,
     val missingFiles: Int = 0,
+    /** The image itself, for the views, when the link leads to one that can be shown. */
+    val image: ByteArray? = null,
 )
 
-/** [error] is not null when the image could not be downloaded. */
-class ImageResult(val url: String, val findings: List<Finding>, val error: NetError?, val limited: Boolean = false)
+/** [error] is not null when the image could not be downloaded. [data] is for the views and is null when the image cannot be shown. */
+class ImageResult(val url: String, val findings: List<Finding>, val error: NetError?, val limited: Boolean = false, val data: ByteArray? = null)
 
 enum class Stage { DOWNLOADING, FILES, SEARCHING }
 
@@ -35,7 +37,7 @@ class LinkSearch(private val fetcher: Fetcher, private val reader: PictureReader
         val page = Page.open(got.data, got.contentType, got.url)
         if (page == null) {
             val report = FileScanner.scan(got.data, nameOf(got.url), reader) { progress(Stage.SEARCHING, it) }
-            return LinkResult(got.url, got.status, got.data.size, got.viaTor, null, report)
+            return LinkResult(got.url, got.status, got.data.size, got.viaTor, null, report, image = got.data.takeIf { report.codesChecked })
         }
         val files = mutableListOf<PageFile>()
         var left = Fetcher.MAX_BYTES
@@ -54,9 +56,9 @@ class LinkSearch(private val fetcher: Fetcher, private val reader: PictureReader
         val got = try { fetcher.fetch(url, viaTor, allowHttp) { progress(0) } } catch (e: NetException) { return ImageResult(url, emptyList(), e.error) }
         if (got.status >= 400) return ImageResult(url, emptyList(), NetError.NOT_FOUND)
         val page = Page.open(got.data, got.contentType, got.url) // an SVG image is a text
-        val (findings, limited) = if (page != null) page.scan(emptyList(), reader, progress).let { it.findings to it.limited }
-        else FileScanner.scan(got.data, nameOf(url), reader, progress).let { it.findings to it.limited }
-        return ImageResult(url, findings.map { alone(it).inFile(nameOf(url)) }, null, limited)
+        fun named(findings: List<Finding>) = findings.map { alone(it).inFile(nameOf(url)) }
+        if (page != null) return page.scan(emptyList(), reader, progress).let { ImageResult(url, named(it.findings), null, it.limited) }
+        return FileScanner.scan(got.data, nameOf(url), reader, progress).let { ImageResult(url, named(it.findings), null, it.limited, got.data.takeIf { _ -> it.codesChecked }) }
     }
 
     /** A found file must not keep the whole image in the memory. */

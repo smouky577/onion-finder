@@ -25,12 +25,16 @@ import org.jsoup.select.Selector
 /** A .js or .css file of the page. [name] is its link. */
 class PageFile(val name: String, val text: String, val isStyle: Boolean)
 
+/** An image written inside the page itself. It is already searched. [name] is also the file in the places of its findings. */
+class EmbeddedImage(val name: String, val data: ByteArray, /** False when it cannot be shown. */ val opens: Boolean)
+
 class PageReport(
     val isHtml: Boolean,
     val findings: List<Finding>,
     /** Every page is full of these, so they are not findings. */
     val links: List<String>,
     val images: List<String>,
+    val embedded: List<EmbeddedImage>,
     /** Something was too big and was not searched completely. */
     val limited: Boolean,
 )
@@ -94,10 +98,11 @@ class Page private constructor(private val source: String, val isHtml: Boolean, 
         whole(clean, Place(if (isHtml) PlaceKind.SOURCE else PlaceKind.TEXT), search)
 
         val inData = mutableListOf<Finding>()
+        val embedded = mutableListOf<EmbeddedImage>()
         dataUrls.values.toList().forEachIndexed { index, found ->
             percent = 80 + index * 19 / dataUrls.size
             progress(percent)
-            limited = dataUrl(found, index + 1, search, reader, inData) { progress(percent) } || limited
+            limited = dataUrl(found, index + 1, search, reader, inData, embedded) { progress(percent) } || limited
         }
         progress(100)
 
@@ -113,7 +118,7 @@ class Page private constructor(private val source: String, val isHtml: Boolean, 
         for (link in ordinary) if (link.certainty != Certainty.POSSIBLE && !(link.place.kind == PlaceKind.SOURCE && "&amp;" in link.value)) {
             links += Fetcher.parse(link.value)?.newBuilder()?.fragment(null)?.build()?.toString() ?: continue
         }
-        return PageReport(isHtml, (findings + inData).sortedWith(Finding.order), links.toList(), images(files), limited || search.limited)
+        return PageReport(isHtml, (findings + inData).sortedWith(Finding.order), links.toList(), images(files), embedded, limited || search.limited)
     }
 
     private fun whitespace(text: String, file: String, search: TextSearch) {
@@ -157,7 +162,7 @@ class Page private constructor(private val source: String, val isHtml: Boolean, 
         parts(text) { search.search(it, place, Trust.NONE, transforms = text.length <= PART) }
 
     /** Returns true when something was not searched completely. */
-    private fun dataUrl(found: DataUrl, number: Int, search: TextSearch, reader: PictureReader, result: MutableList<Finding>, tick: () -> Unit): Boolean {
+    private fun dataUrl(found: DataUrl, number: Int, search: TextSearch, reader: PictureReader, result: MutableList<Finding>, images: MutableList<EmbeddedImage>, tick: () -> Unit): Boolean {
         val place = Place(PlaceKind.DATA_URL, "$number ${found.mime}".trim())
         val text = PageText.decode(found.data)
         if (text != null) {
@@ -166,7 +171,9 @@ class Page private constructor(private val source: String, val isHtml: Boolean, 
         }
         if ("font" in found.mime) return false
         val report = FileScanner.scan(found.data, "", reader) { tick() }
-        result += report.findings.map { it.inFile("data: $number ${FileType.detect(found.data)?.title.orEmpty()}".trim()) }
+        val name = "data: $number ${report.type?.title.orEmpty()}".trim()
+        result += report.findings.map { it.inFile(name) }
+        if (report.type?.isImage == true) images += EmbeddedImage(name, found.data, report.codesChecked)
         return report.limited
     }
 
