@@ -39,7 +39,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drbaysinger.onionfinder.net.Fetcher
-import com.drbaysinger.onionfinder.page.EmbeddedImage
 import com.drbaysinger.onionfinder.page.LinkSearch
 import com.drbaysinger.onionfinder.page.Stage
 
@@ -116,7 +115,7 @@ fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
                 notes(result, bulgarian).forEach { Text(it, color = StatusColors.warning, fontSize = 14.sp) }
                 if (progress == null) summary(model.findings, bulgarian)?.let { Text(it, color = HeaderColors.text, fontSize = 16.sp) }
                 result.file?.let { file -> notChecked(file, bulgarian)?.let { Hint(it) } }
-                drawnText(result, bulgarian)?.let { Text(it, color = StatusColors.warning, fontSize = 14.sp) }
+                if (hasImages(result)) DrawnTextNote(bulgarian)
                 result.image?.let { EyeButton(bulgarian, progress == null) { model.eyes.open(it) } }
             }
         }
@@ -128,7 +127,7 @@ fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
         if (images.isNotEmpty() || embedded.isNotEmpty()) {
             item {
                 Column {
-                    Text(if (bulgarian) "Картинки в страницата (${images.size + embedded.size})" else "Images in the page (${images.size + embedded.size})", color = HeaderColors.text, fontSize = 16.sp)
+                    ImagesTitle(images.size + embedded.size, bulgarian)
                     if (images.isEmpty()) return@Column
                     Hint(if (bulgarian) "Свалят се само избраните, най-много ${LinkSearch.MAX_IMAGES} наведнъж." else "Only the chosen ones are downloaded, at most ${LinkSearch.MAX_IMAGES} at a time.")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -139,7 +138,7 @@ fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
                     }
                 }
             }
-            items(embedded) { image -> EmbeddedRow(image, model, bulgarian) }
+            embeddedImages(embedded, model.findings, bulgarian, progress == null, model.eyes)
             items(images) { url -> ImageRow(url, model, bulgarian) }
         }
         ordinaryLinks(result.page?.links.orEmpty(), bulgarian, showLinks, { showLinks = !showLinks }, search)
@@ -158,17 +157,6 @@ fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
             confirmButton = { TextButton(onClick = { model.answer(true) }) { Text(if (bulgarian) "Свали" else "Download") } },
             dismissButton = { TextButton(onClick = { model.answer(false) }) { Text(if (bulgarian) "Откажи" else "Cancel") } },
         )
-    }
-}
-
-/** Came with the page, so there is nothing to choose or download. */
-@Composable
-private fun EmbeddedRow(image: EmbeddedImage, model: LinkViewModel, bulgarian: Boolean) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(image.name, color = HeaderColors.text, fontSize = 15.sp)
-        Hint((if (bulgarian) "Вградена в страницата · " else "Inside the page · ") + formatSize(image.data.size, bulgarian))
-        Text(checked(model.findings.count { it.place.file == image.name }, bulgarian), color = StatusColors.good, fontSize = 14.sp)
-        if (image.opens) EyeButton(bulgarian, model.progress == null) { model.eyes.open(image.data) }
     }
 }
 

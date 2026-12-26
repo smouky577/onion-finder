@@ -53,13 +53,8 @@ fun notes(result: LinkResult, bulgarian: Boolean): List<String> = buildList {
     result.file?.let { addAll(warnings(it, bulgarian)) }
 }
 
-/** Faint letters in a picture are found only by a person. */
-fun drawnText(result: LinkResult, bulgarian: Boolean): String? {
-    val hasImages = result.file?.type?.isImage == true || result.page?.let { it.images.isNotEmpty() || it.embedded.isNotEmpty() } == true
-    return if (!hasImages) null
-    else if (bulgarian) "Приложението не чете текст, нарисуван в картинка. Погледни я с „Изгледи за окото“."
-    else "The app does not read text drawn in an image. Look at it with \"Views for the eye\"."
-}
+fun hasImages(result: LinkResult) =
+    result.file?.type?.isImage == true || result.page?.let { it.images.isNotEmpty() || it.embedded.isNotEmpty() } == true
 
 /** For an image that was already searched. */
 fun checked(findings: Int, bulgarian: Boolean) = when {

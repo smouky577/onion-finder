@@ -16,7 +16,7 @@
   - разкодира до 3 нива: base64, base32, hex, двоично, интервали и табове, Цезар, текст отзад напред
   - за всяка находка казва къде е, как е разкодирана и колко е сигурна
   - изгледи за окото: всеки цветен канал, всеки бит и силно осветени тъмни места
-  - приема и запазена HTML страница или текстов файл
+  - приема и запазена HTML страница или текстов файл; показва и картинките, вградени в кода на страницата
 - **Линк:** сваля страница, текстов файл или картинка (до 20 MB) и търси вътре:
   - във видимия и скрития текст, коментарите, всички атрибути, скриптовете, стиловете, `.js` и `.css` файловете от същия сайт и `data:` адресите
   - в интервалите и табовете като битове, в целия файл и в края на редовете
@@ -67,7 +67,7 @@ The ready file is in [Releases](https://github.com/smouky577/onion-finder/releas
   - decodes up to 3 levels: base64, base32, hex, binary, spaces and tabs, Caesar, reversed text
   - for every finding it says where it is, how it was decoded and how sure it is
   - views for the eye: every colour channel, every bit and much brighter dark places
-  - also accepts a saved HTML page or a text file
+  - also accepts a saved HTML page or a text file, and lists the images written inside the code of the page
 - **Link:** downloads a page, a text file or an image (up to 20 MB) and searches in it:
   - in the visible and hidden text, comments, all attributes, scripts, styles, the `.js` and `.css` files from the same site and `data:` addresses
   - in spaces and tabs as bits, in the whole file and at the ends of the lines

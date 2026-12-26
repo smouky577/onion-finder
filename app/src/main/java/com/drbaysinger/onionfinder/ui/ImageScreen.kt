@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -55,14 +56,16 @@ fun ImageScreen(bulgarian: Boolean, onSearch: (String) -> Unit, model: ImageView
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) model.open(uri) }
     val save = rememberFoundSaver(bulgarian)
     val state = model.state
+    var showPossible by rememberSaveable { mutableStateOf(false) }
+    var showLinks by rememberSaveable { mutableStateOf(false) }
+    // Outside the list, so that closing the views returns to the same image.
+    val list = rememberLazyListState()
     model.eyes.eye?.let { eye ->
         EyeScreen(eye, bulgarian, model.eyes::show, model.eyes::close)
         return
     }
-    var showPossible by rememberSaveable { mutableStateOf(false) }
-    var showLinks by rememberSaveable { mutableStateOf(false) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state is ImageState.Running) {
@@ -96,9 +99,14 @@ fun ImageScreen(bulgarian: Boolean, onSearch: (String) -> Unit, model: ImageView
                         Hint(listOf(state.name, kindOf(report, bulgarian), formatSize(state.size, bulgarian)).filter { it.isNotEmpty() }.joinToString(" · "))
                         if (report.limited) Text(tooMuch(bulgarian), color = StatusColors.warning, fontSize = 14.sp)
                         summary(report.findings, bulgarian)?.let { Text(it, color = HeaderColors.text, fontSize = 16.sp) }
+                        if (report.embedded.isNotEmpty()) DrawnTextNote(bulgarian)
                     }
                 }
                 findings(report.findings, bulgarian, showPossible, { showPossible = !showPossible }, { save(it, state.name) }, onSearch)
+                if (report.embedded.isNotEmpty()) {
+                    item { ImagesTitle(report.embedded.size, bulgarian) }
+                    embeddedImages(report.embedded, report.findings, bulgarian, true, model.eyes)
+                }
                 ordinaryLinks(report.links, bulgarian, showLinks, { showLinks = !showLinks }, onSearch)
             }
             is ImageState.Done -> {
