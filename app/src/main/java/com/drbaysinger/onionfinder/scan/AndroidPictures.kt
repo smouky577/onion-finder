@@ -2,8 +2,12 @@ package com.drbaysinger.onionfinder.scan
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import androidx.exifinterface.media.ExifInterface
 import com.drbaysinger.onionfinder.views.EyeView
 import com.drbaysinger.onionfinder.views.apply
+import java.io.ByteArrayInputStream
+import java.io.IOException
 
 object AndroidPictures : PictureReader {
     /** The colours of transparent pixels are kept, because something may be hidden under the transparency. */
@@ -56,6 +60,28 @@ object AndroidPictures : PictureReader {
     }
 
     private const val STRIP = 64
+
+    /** As a browser shows it, turned by the EXIF data, and its real width and height. */
+    fun asInBrowser(data: ByteArray): Triple<Bitmap, Int, Int>? = try {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(data, 0, data.size, size)
+        val exif = try { ExifInterface(ByteArrayInputStream(data)) } catch (_: IOException) { null }
+        val degrees = exif?.rotationDegrees ?: 0
+        bitmap(data, BROWSER_PIXELS, EYE_SIDE)?.let { source ->
+            val turn = Matrix().apply {
+                if (exif?.isFlipped == true) postScale(-1f, 1f)
+                postRotate(degrees.toFloat())
+            }
+            // The decoder leaves the colours not multiplied by the transparency, and such a bitmap cannot be drawn.
+            source.isPremultiplied = true
+            val turned = if (turn.isIdentity) source else Bitmap.createBitmap(source, 0, 0, source.width, source.height, turn, true)
+            if (degrees % 180 == 0) Triple(turned, size.outWidth, size.outHeight) else Triple(turned, size.outHeight, size.outWidth)
+        }
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
+    private const val BROWSER_PIXELS = 4_000_000L
 
     override fun picture(data: ByteArray, maxPixels: Int): Picture? {
         val bitmap = bitmap(data, maxPixels.toLong()) ?: return null

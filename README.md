@@ -1,6 +1,6 @@
 # Secret Finder
 
-Приложение за Android, което проверява .onion адреси и търси скрити адреси, линкове и текст в картинки, страници и текстови файлове.
+Приложение за Android, което проверява .onion адреси и търси скрити адреси, линкове и текст в картинки, страници и текстови файлове. Може и да скрие адрес или текст в страница.
 
 ## Свали приложението
 
@@ -23,6 +23,13 @@
   - в картинките от страницата, които избереш (най-много 20 наведнъж), и във вградените в самия код
   - изгледи за окото и тук, защото приложението не чете текст, нарисуван в картинка
   - в намерен линк търси само ако натиснеш „Търси и в него“
+- **Скрий:** скрива адрес или текст в HTML страница или текстов файл от телефона, или в копие на страница от https линк:
+  - в `data-*` или `onclick` на избран елемент (base64), в невидима зона върху картинка, в HTML коментар (чист или base64), с интервали и табове в края на редовете
+  - в текстов файл само с интервали и табове; `onclick` и зоната са само за адреси
+  - грешен .onion адрес не се скрива
+  - преди запис показва какво точно се добавя и на кой ред; оригиналът не се променя, записва се нов файл
+  - после търси в новия файл и казва дали скритото се намира и е същото
+  - това е скриване, не защита: всеки, който погледне кода, може да го намери
 
 Ако приложението не намери нищо, това не значи, че няма нищо скрито.
 
@@ -30,7 +37,7 @@
 
 ## Интернет и Tor
 
-- Интернетът се ползва само в „Линк“ и за „Търси и в него“. Избраните от телефона файлове не се качват никъде.
+- Интернетът се ползва само в „Линк“, за „Търси и в него“ и в „Скрий“, когато сваляш копие от https линк или картинка от него. Избраните от телефона файлове не се качват никъде.
 - Обикновеният сайт вижда IP адреса на телефона.
 - .onion се сваля само през [Orbot](https://orbot.app), ако работи на телефона (SOCKS прокси 127.0.0.1:9050). Всичко от .onion страница също минава през Tor. Без Orbot запази файла от Tor Browser и го избери в „Картинка“.
 - Адреси от телефона и домашната мрежа не се отварят. За `http://` първо пита.
@@ -51,7 +58,7 @@ GPL-3.0, виж [LICENSE](LICENSE).
 
 # Secret Finder
 
-An Android app that checks .onion addresses and searches images, pages and text files for hidden addresses, links and text.
+An Android app that checks .onion addresses and searches images, pages and text files for hidden addresses, links and text. It can also hide an address or a text in a page.
 
 ## Download the app
 
@@ -74,6 +81,13 @@ The ready file is in [Releases](https://github.com/smouky577/secret-finder/relea
   - in the images from the page that you choose (at most 20 at a time), and in the ones written inside the code itself
   - views for the eye here too, because the app does not read text drawn in an image
   - searches in a found link only if you tap "Search in it too"
+- **Hide:** hides an address or a text in an HTML page or a text file from the phone, or in a copy of a page from an https link:
+  - in `data-*` or `onclick` of an element that you choose (base64), in an invisible zone on an image, in an HTML comment (plain or base64), with spaces and tabs at the ends of the lines
+  - in a text file only with spaces and tabs; `onclick` and the zone are only for addresses
+  - a wrong .onion address is not hidden
+  - before saving it shows exactly what is added and on which line; the original does not change, a new file is saved
+  - then it searches the new file and says whether the hidden part is found and is the same
+  - this is hiding, not protection: anyone who looks at the code can find it
 
 If the app finds nothing, this does not mean that nothing is hidden.
 
@@ -81,7 +95,7 @@ The app does not show sites, run JavaScript, break passwords or correct wrong ad
 
 ## Internet and Tor
 
-- The internet is used only in "Link" and for "Search in it too". Files chosen from the phone are not uploaded anywhere.
+- The internet is used only in "Link", for "Search in it too", and in "Hide" when you download a copy from an https link or an image from it. Files chosen from the phone are not uploaded anywhere.
 - An ordinary site sees the IP address of the phone.
 - .onion is downloaded only through [Orbot](https://orbot.app), if it is running on the phone (SOCKS proxy 127.0.0.1:9050). Everything from a .onion page also goes through Tor. Without Orbot, save the file from Tor Browser and choose it in "Image".
 - Addresses of the phone and the home network are not opened. For `http://` it asks first.

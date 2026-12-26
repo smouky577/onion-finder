@@ -79,7 +79,7 @@ private fun FoldButton(title: String, count: Int, open: Boolean, bulgarian: Bool
 }
 
 @Composable
-private fun Card(content: @Composable () -> Unit) = Column(
+fun Card(content: @Composable () -> Unit) = Column(
     Modifier.fillMaxWidth().background(HeaderColors.surface, RoundedCornerShape(12.dp)).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
 ) { content() }

@@ -2,7 +2,6 @@ package com.drbaysinger.onionfinder.ui
 
 import android.app.Application
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,8 +13,6 @@ import com.drbaysinger.onionfinder.scan.AndroidPictures
 import com.drbaysinger.onionfinder.scan.FileScanner
 import com.drbaysinger.onionfinder.scan.FoundBytes
 import com.drbaysinger.onionfinder.scan.ScanReport
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,8 +45,8 @@ class ImageViewModel(application: Application) : AndroidViewModel(application) {
         job = viewModelScope.launch {
             val result = withContext(Dispatchers.Default) {
                 try {
-                    val name = nameOf(uri)
-                    val data = read(uri) { coroutineContext.ensureActive() }
+                    val name = UriFile.nameOf(getApplication(), uri)
+                    val data = UriFile.read(getApplication(), uri) { coroutineContext.ensureActive() }
                     when {
                         data == null -> ImageState.Failed(ImageError.TOO_BIG)
                         data.isEmpty() -> ImageState.Failed(ImageError.EMPTY)
@@ -84,26 +81,5 @@ class ImageViewModel(application: Application) : AndroidViewModel(application) {
     fun stop() {
         job?.cancel()
         state = ImageState.Idle
-    }
-
-    private fun nameOf(uri: Uri): String =
-        getApplication<Application>().contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null
-        }.orEmpty()
-
-    /** Returns null when the file is over the limit. The size that the other app reports is not trusted. */
-    private fun read(uri: Uri, check: () -> Unit): ByteArray? {
-        val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: throw IOException()
-        input.use {
-            val out = ByteArrayOutputStream(1 shl 20)
-            val buffer = ByteArray(1 shl 16)
-            while (true) {
-                check()
-                val count = it.read(buffer)
-                if (count < 0) return out.toByteArray()
-                if (out.size() + count > FileScanner.MAX_FILE) return null
-                out.write(buffer, 0, count)
-            }
-        }
     }
 }

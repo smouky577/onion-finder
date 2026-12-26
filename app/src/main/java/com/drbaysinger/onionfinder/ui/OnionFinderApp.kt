@@ -47,14 +47,14 @@ fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
         Column(Modifier.fillMaxSize().background(HeaderColors.background).safeDrawingPadding()) {
             TopBar(stringResource(R.string.app_name), bulgarian, onToggleLanguage) { about = true }
             PrimaryTabRow(selectedTabIndex = tab) {
-                val titles = if (bulgarian) listOf("Провери", "Картинка", "Линк") else listOf("Check", "Image", "Link")
+                val titles = if (bulgarian) listOf("Провери", "Картинка", "Линк", "Скрий") else listOf("Check", "Image", "Link", "Hide")
                 titles.forEachIndexed { index, title ->
                     Tab(
                         selected = tab == index,
                         onClick = { tab = index },
                         unselectedContentColor = HeaderColors.muted,
-                        text = { Text(title, fontSize = 15.sp) },
-                    )
+                        // Without the wide margins of the ordinary tab, so that four titles fit on one line.
+                    ) { Text(title, Modifier.padding(vertical = 14.dp), fontSize = 15.sp, maxLines = 1, softWrap = false) }
                 }
             }
             Box(Modifier.weight(1f)) {
@@ -62,7 +62,8 @@ fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
                 if (tab == 0) {
                     Box(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { AddressScreen(address, { address = it }, bulgarian) }
                 } else if (tab == 1) ImageScreen(bulgarian, search)
-                else LinkScreen(bulgarian, links)
+                else if (tab == 2) LinkScreen(bulgarian, links)
+                else HideScreen(bulgarian)
             }
         }
     }
